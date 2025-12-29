@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>MedPulse | Smart Healthcare Assistant</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">Med<span>Pulse</span></div>
+            <ul class="nav-links">
+                <li><a href="{{ url_for('index') }}" class="active">Home</a></li>
+                <li><a href="{{ url_for('about') }}">About</a></li>
+                <li><a href="{{ url_for('blog') }}">Insights</a></li>
+                <li><a href="{{ url_for('developer') }}">Developer</a></li>
+            </ul>
+            <a href="{{ url_for('contact') }}" class="btn-nav">Get Help</a>
+        </div>
+    </nav>
+
+    <main class="container">
+        <header class="hero-section">
+            <span class="hero-badge">✨ Powered by Advanced ML</span>
+            <h1>Smart Health <br><span class="gradient-text">Diagnostics</span></h1>
+            <p>Identify potential health concerns in seconds. Select your symptoms below for a data-driven preliminary assessment.</p>
+        </header>
+
+        <form method="post" action="{{ url_for('predict') }}" class="main-card">
+            <div class="user-info-grid">
+                <div class="input-group">
+                    <label>Patient Name</label>
+                    <input type="text" name="name" placeholder="John Doe">
+                </div>
+                <div class="input-group">
+                    <label>Symptom Duration (Days)</label>
+                    <input type="number" name="days" value="1" min="0">
+                </div>
+            </div>
+
+            <div class="symptom-header">
+                <div class="title-area">
+                    <h2>Select Symptoms</h2>
+                    <p>Choose everything that applies to your current condition.</p>
+                </div>
+                <div class="search-box">
+                    <input type="text" id="symptomSearch" placeholder="Search symptoms..." onkeyup="filterSymptoms()">
+                </div>
+            </div>
+
+            <div class="symptoms-grid" id="symptomsGrid">
+                {% for s in symptoms %}
+                <label class="symptom-card">
+                    <input type="checkbox" name="symptoms" value="{{ s }}">
+                    <div class="card-content">
+                        <span class="symptom-name">{{ s.replace('_', ' ').capitalize() }}</span>
+                        <div class="check-indicator"></div>
+                    </div>
+                </label>
+                {% endfor %}
+            </div>
+
+            <button type="submit" class="btn-submit">
+                <span>Analyze My Symptoms</span>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+            </button>
+        </form>
+
+        <div class="trust-footer">
+            <p>🔒 Your data is processed securely and is for informational purposes only.</p>
+        </div>
+    </main>
+
+    <div class="assistant-trigger" id="startVoice">
+        <div class="pulse-ring"></div>
+        <span class="icon">🎙️</span>
+    </div>
+
+    <div class="chat-overlay" id="chatOverlay">
+        <div class="chat-header">
+            <div class="logo-sm">Med<span>Pulse</span> AI</div>
+            <button id="closeChat" style="background:none; border:none; color:white; font-size:1.5rem; cursor:pointer;">&times;</button>
+        </div>
+        <div class="chat-body" id="chatBody">
+            <div class="message ai">Hello! I'm your MedPulse Assistant. Click the mic to tell me how you're feeling.</div>
+        </div>
+        <div class="chat-footer">
+            <div class="status-indicator" id="statusIndicator" style="font-size: 0.8rem; color: #64748b;">Ready</div>
+            <button class="btn-mic" id="micBtn">🎙️</button>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="footer-grid">
+            <div class="footer-brand">
+                <div class="logo">Med<span>Pulse</span></div>
+                <p>Leading the way in AI-driven preliminary diagnostics.</p>
+            </div>
+            <div class="footer-copy">
+                &copy; 2025 MedPulse Systems. Designed for clarity and care.
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // --- 1. Symptom Filtering Logic ---
+        function filterSymptoms() {
+            let input = document.getElementById('symptomSearch').value.toLowerCase();
+            let cards = document.getElementsByClassName('symptom-card');
+            for (let i = 0; i < cards.length; i++) {
+                let name = cards[i].innerText.toLowerCase();
+                cards[i].style.display = name.includes(input) ? "block" : "none";
+            }
+        }
+
+        // --- 2. Voice Assistant Logic ---
+        const micBtn = document.getElementById('micBtn');
+        const statusText = document.getElementById('statusIndicator');
+        const chatBody = document.getElementById('chatBody');
+        const chatOverlay = document.getElementById('chatOverlay');
+
+        // Toggle Chat Window
+        document.getElementById('startVoice').onclick = () => chatOverlay.style.display = 'flex';
+        document.getElementById('closeChat').onclick = () => chatOverlay.style.display = 'none';
+
+        // Initialize Speech Recognition
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        
+        if (!SpeechRecognition) {
+            statusText.innerText = "Speech API not supported in this browser.";
+        } else {
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'en-US';
+
+            micBtn.onclick = () => {
+                recognition.start();
+                micBtn.classList.add('listening');
+                statusText.innerText = "Listening...";
+            };
+
+            recognition.onresult = async (event) => {
+                const transcript = event.results[0][0].transcript;
+                micBtn.classList.remove('listening');
+                statusText.innerText = "Thinking...";
+                
+                appendMessage('user', transcript);
+                
+                try {
+                    // Send to Flask route /chat (which handles Gemini)
+                    const response = await fetch('/chat', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({ message: transcript })
+                    });
+                    
+                    const data = await response.json();
+                    appendMessage('ai', data.reply);
+                    speak(data.reply); 
+                } catch (error) {
+                    appendMessage('ai', "I'm having trouble connecting to my brain. Please try again.");
+                }
+                
+                statusText.innerText = "Ready";
+            };
+
+            recognition.onerror = () => {
+                micBtn.classList.remove('listening');
+                statusText.innerText = "Error occurred.";
+            };
+        }
+
+        function appendMessage(role, text) {
+            const msg = document.createElement('div');
+            msg.className = `message ${role}`;
+            msg.innerText = text;
+            chatBody.appendChild(msg);
+            chatBody.scrollTop = chatBody.scrollHeight;
+        }
+
+        function speak(text) {
+            const utterance = new SpeechSynthesisUtterance(text);
+            window.speechSynthesis.speak(utterance);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Health Insights | MedPulse Blog</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">Med<span>Pulse</span></div>
+            <ul class="nav-links">
+                <li><a href="{{ url_for('index') }}">Home</a></li>
+                <li><a href="{{ url_for('about') }}">About</a></li>
+                <li><a href="{{ url_for('blog') }}" class="active">Insights</a></li>
+                <li><a href="{{ url_for('developer') }}">Developer</a></li>
+            </ul>
+            <a href="{{ url_for('contact') }}" class="btn-nav">Subscribe</a>
+        </div>
+    </nav>
+
+    <main class="container blog-page">
+        <header class="hero-section">
+            <span class="hero-badge">Medical Insights</span>
+            <h1>Knowledge for a <br><span class="gradient-text">Healthier Life</span></h1>
+            <p>Stay informed with the latest in AI healthcare, symptom management, and wellness tips from our medical experts.</p>
+        </header>
+
+        <section class="featured-card">
+            <div class="featured-badge">Featured Article</div>
+            <div class="featured-content">
+                <div class="featured-text">
+                    <span class="post-meta">December 2025 • 8 min read</span>
+                    <h2>The Future of AI in Preliminary Diagnostics</h2>
+                    <p>How machine learning models like MedPulse are changing the way patients interact with primary care providers and reducing clinic wait times.</p>
+                    <a href="#" class="btn-read">Read Full Article</a>
+                </div>
+                <div class="featured-image">
+                    <div class="image-placeholder">AI Healthcare Illustration</div>
+                </div>
+            </div>
+        </section>
+
+        <div class="blog-grid">
+            <article class="card blog-card">
+                <div class="blog-img-short"></div>
+                <div class="blog-body">
+                    <span class="category">Wellness</span>
+                    <h3>Understanding Seasonal Allergies</h3>
+                    <p>Identifying the difference between common colds and allergic reactions this spring.</p>
+                    <a href="#" class="read-more">Learn More →</a>
+                </div>
+            </article>
+
+            <article class="card blog-card">
+                <div class="blog-img-short sec"></div>
+                <div class="blog-body">
+                    <span class="category">Technology</span>
+                    <h3>How We Secure Your Health Data</h3>
+                    <p>Deep dive into the encryption and privacy protocols used in the MedPulse ecosystem.</p>
+                    <a href="#" class="read-more">Learn More →</a>
+                </div>
+            </article>
+
+            <article class="card blog-card">
+                <div class="blog-img-short thi"></div>
+                <div class="blog-body">
+                    <span class="category">Mental Health</span>
+                    <h3>The Impact of Sleep on Recovery</h3>
+                    <p>Why quality rest is the most important factor in recovering from minor illnesses.</p>
+                    <a href="#" class="read-more">Learn More →</a>
+                </div>
+            </article>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="footer-grid">
+            <div class="footer-brand">
+                <div class="logo">Med<span>Pulse</span></div>
+                <p>Leading the way in digital health literacy.</p>
+            </div>
+            <div class="footer-copy">
+                &copy; 2025 MedPulse Healthcare Assistant.
+            </div>
+        </div>
+    </footer>
+
+</body>
+</html>

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Developer | MedPulse Technical</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">Med<span>Pulse</span></div>
+            <ul class="nav-links">
+                <li><a href="{{ url_for('index') }}">Home</a></li>
+                <li><a href="{{ url_for('about') }}">About</a></li>
+                <li><a href="{{ url_for('blog') }}">Insights</a></li>
+                <li><a href="{{ url_for('developer') }}" class="active">Developer</a></li>
+            </ul>
+            <a href="{{ url_for('index') }}" class="btn-nav">Back Home</a>
+        </div>
+    </nav>
+
+    <main class="container developer-page">
+        <header class="hero-section">
+            <span class="hero-badge">Engineering & Architecture</span>
+            <h1>The Developer <span class="gradient-text">Studio</span></h1>
+            <p>Exploring the intersection of Machine Learning and modern healthcare infrastructure.</p>
+        </header>
+
+        <div class="dev-grid">
+            <section class="card profile-card">
+                <div class="dev-info">
+                    <div class="avatar-placeholder">MP</div>
+                    <div class="bio-text">
+                        <h3>MedPulse Engineering</h3>
+                        <p>Specializing in full-stack development and predictive modeling for healthcare applications.</p>
+                    </div>
+                </div>
+                <div class="social-links">
+                    <a href="#" class="social-btn">GitHub</a>
+                    <a href="#" class="social-btn">LinkedIn</a>
+                    <a href="#" class="social-btn">Portfolio</a>
+                </div>
+            </section>
+
+            <section class="card stack-card">
+                <h3>Technical Ecosystem</h3>
+                <div class="stack-grid">
+                    <div class="stack-item"><span>Python</span></div>
+                    <div class="stack-item"><span>Flask</span></div>
+                    <div class="stack-item"><span>Scikit-Learn</span></div>
+                    <div class="stack-item"><span>React</span></div>
+                    <div class="stack-item"><span>MySQL</span></div>
+                    <div class="stack-item"><span>AWS Cloud</span></div>
+                </div>
+            </section>
+
+            <section class="card repo-card">
+                <div class="repo-content">
+                    <div class="repo-meta">
+                        <span class="repo-tag">Open Source</span>
+                        <h3>MedPulse Project Repository</h3>
+                        <p>Access the complete codebase, ML model documentation, and dataset details on GitHub.</p>
+                    </div>
+                    <a href="https://github.com" class="btn-github">
+                        <span>View on GitHub</span>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>
+                    </a>
+                </div>
+            </section>
+
+            <section class="card notes-card">
+                <h3>Developer Notes</h3>
+                <div class="notes-body">
+                    <p>This project implements a **Multinomial Naive Bayes** classifier trained on diverse symptom-disease datasets. The backend is optimized for low-latency inference, ensuring users receive health insights in real-time.</p>
+                    <ul class="notes-list">
+                        <li>Data normalization for consistent symptom input</li>
+                        <li>Responsive CSS Grid for medical data visualization</li>
+                        <li>Optimized for mobile-first clinical environments</li>
+                    </ul>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="footer-grid">
+            <div class="footer-brand">
+                <div class="logo">Med<span>Pulse</span></div>
+                <p>Designed with ❤️ for a healthier tomorrow.</p>
+            </div>
+            <div class="footer-copy">
+                &copy; 2025 MedPulse Systems.
+            </div>
+        </div>
+    </footer>
+
+</body>
+</html>
