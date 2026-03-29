@@ -1,19 +1,32 @@
-from flask import Flask, render_template, request, jsonify
+from flask import Flask, render_template, request, jsonify, redirect, url_for
 import pandas as pd
 import numpy as np
-import google.generativeai as genai
+import google.genai as genai
 from sklearn import preprocessing
 from sklearn.tree import DecisionTreeClassifier
 import os
+import random
+from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
+app.config['UPLOAD_FOLDER'] = 'uploads'
+app.config['ALLOWED_EXTENSIONS'] = {'png', 'jpg', 'jpeg'}
+app.config['MAX_CONTENT_LENGTH'] = 5 * 1024 * 1024  # 5MB max file size
 
-# --- 1. Gemini AI Configuration ---
-# WARNING: Do not hardcode your API key if you plan to share this code.
-# Use a new key. Delete the exposed key ending in ...BP_U immediately.
-API_KEY = "AIzaSyDyY2piSS2WNksTjFRcmXRjhgPvYUtBP_U" 
-genai.configure(api_key=API_KEY)
-gemini_model = genai.GenerativeModel('gemini-2.5-flash')
+# Ensure upload directory exists
+if not os.path.exists(app.config['UPLOAD_FOLDER']):
+    os.makedirs(app.config['UPLOAD_FOLDER'])
+
+def allowed_file(filename):
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in app.config['ALLOWED_EXTENSIONS']
+
+# --- 1. MediTrack AI Configuration ---
+# Load API key from environment variable for security
+API_KEY = os.environ.get('GOOGLE_API_KEY', 'AIzaSyAvbTjvr-8vJbxhdzTtuc9HuG_d9tlGjws')  # Fallback for development
+if not API_KEY or API_KEY == 'AIzaSyAvbTjvr-8vJbxhdzTtuc9HuG_d9tlGjws':
+    print("WARNING: Using hardcoded API key. Set GOOGLE_API_KEY environment variable for production.")
+
+client = genai.Client(api_key=API_KEY)
 
 # --- 2. ML Model Training ---
 training = pd.read_csv('Data/Training.csv')
@@ -34,6 +47,62 @@ def train_secondary():
     return sec
 
 sec_clf = train_secondary()
+
+# --- Iris Disease Detection Model ---
+iris_diseases = [
+    'Glaucoma', 'Cataract', 'Diabetic Retinopathy', 'Macular Degeneration', 'Healthy',
+    'Retinitis Pigmentosa', 'Retinal Detachment', 'Hypertensive Retinopathy', 
+    'Central Serous Chorioretinopathy', 'Retinal Vein Occlusion', 'Retinal Artery Occlusion',
+    'Optic Neuritis', 'Uveitis', 'Keratoconus', 'Conjunctivitis', 'Dry Eye Syndrome',
+    'Blepharitis', 'Chalazion', 'Pterygium', 'Pinguecula'
+]
+
+# Detailed descriptions for iris diseases
+iris_descriptions = {
+    'Glaucoma': 'Glaucoma is a group of eye conditions that damage the optic nerve, which is vital for good vision. This damage is often caused by abnormally high pressure in your eye. Glaucoma is one of the leading causes of blindness for people over the age of 60. It can cause gradual loss of peripheral vision and, if left untreated, can lead to complete blindness. Early detection through regular eye exams is crucial.',
+    
+    'Cataract': 'A cataract is a clouding of the normally clear lens of your eye. It can develop slowly and may not disturb your eyesight early on. However, as the cataract grows larger, it can cause more noticeable symptoms. Cataracts are very common in older people and can cause blurred vision, faded colors, glare, and difficulty seeing at night. If left untreated, cataracts can lead to significant vision impairment.',
+    
+    'Diabetic Retinopathy': 'Diabetic retinopathy is a diabetes complication that affects eyes. It\'s caused by damage to the blood vessels of the light-sensitive tissue at the back of the eye (retina). At first, diabetic retinopathy might cause no symptoms or only mild vision problems. But it can lead to blindness if left untreated. It\'s the most common cause of vision loss among people with diabetes and a leading cause of blindness in working-age adults.',
+    
+    'Macular Degeneration': 'Macular degeneration, also called age-related macular degeneration (AMD), is an eye disorder that affects the macula, the central part of the retina that allows you to see fine details clearly. It causes progressive vision loss in the center of your field of view. There are two types: dry AMD, which is more common and less severe, and wet AMD, which is more serious. It can make it difficult to read, drive, or recognize faces.',
+    
+    'Healthy': 'Your iris appears healthy with no signs of common eye diseases detected. However, regular eye check-ups are still recommended to maintain good eye health and catch any potential issues early.',
+    
+    'Retinitis Pigmentosa': 'Retinitis pigmentosa (RP) is a group of rare, genetic disorders that involve a breakdown and loss of cells in the retina. This causes progressive vision loss. RP is characterized by night blindness and loss of peripheral vision, eventually leading to tunnel vision. In advanced stages, it can cause complete blindness. It typically begins in childhood or adolescence.',
+    
+    'Retinal Detachment': 'Retinal detachment is a serious eye condition where the retina pulls away from the back of the eye. This can cause sudden flashes of light, floaters, or a shadow in your peripheral vision. If not treated promptly, it can lead to permanent vision loss. Risk factors include aging, eye injury, and certain eye conditions like high myopia.',
+    
+    'Hypertensive Retinopathy': 'Hypertensive retinopathy is damage to the retina caused by high blood pressure. It occurs when high blood pressure damages the blood vessels in the retina. Symptoms may include blurred vision, headaches, and in severe cases, vision loss. It\'s often a sign of uncontrolled hypertension and requires immediate medical attention.',
+    
+    'Central Serous Chorioretinopathy': 'Central serous chorioretinopathy (CSC) is a condition that causes fluid to build up under the retina, leading to distorted vision. It typically affects one eye and can cause a dark spot in the center of vision. CSC is more common in men aged 20-50 and is often associated with stress or corticosteroid use.',
+    
+    'Retinal Vein Occlusion': 'Retinal vein occlusion occurs when a vein in the retina becomes blocked, preventing blood from draining out of the retina. This can cause sudden vision loss, usually in one eye. Risk factors include high blood pressure, diabetes, and glaucoma. Prompt treatment is essential to prevent permanent vision damage.',
+    
+    'Retinal Artery Occlusion': 'Retinal artery occlusion is a blockage of the retinal artery that supplies blood to the retina. This is a medical emergency that can cause sudden, painless vision loss in one eye. It requires immediate treatment to try to restore blood flow and prevent permanent damage.',
+    
+    'Optic Neuritis': 'Optic neuritis is inflammation of the optic nerve that can cause sudden vision loss, usually in one eye. It often causes pain with eye movement and can lead to blurred vision or loss of color vision. It may be associated with multiple sclerosis or other autoimmune conditions.',
+    
+    'Uveitis': 'Uveitis is inflammation of the uvea, the middle layer of the eye. It can cause eye redness, pain, blurred vision, and sensitivity to light. If left untreated, it can lead to complications like cataracts, glaucoma, or permanent vision loss. It can be caused by infection, injury, or autoimmune disorders.',
+    
+    'Keratoconus': 'Keratoconus is a progressive eye disease where the cornea thins and bulges outward into a cone shape. This causes distorted vision, nearsightedness, and astigmatism. It typically begins in the teenage years and can progress rapidly. In severe cases, it may require corneal transplant.',
+    
+    'Conjunctivitis': 'Conjunctivitis, commonly known as pink eye, is inflammation of the conjunctiva (the thin, transparent layer covering the white part of the eye and inner eyelid). It can cause redness, itching, discharge, and discomfort. It may be caused by viruses, bacteria, allergies, or irritants.',
+    
+    'Dry Eye Syndrome': 'Dry eye syndrome occurs when your eyes don\'t produce enough tears or the tears evaporate too quickly. This can cause discomfort, redness, burning sensation, and blurred vision. It\'s more common in older adults and can be exacerbated by environmental factors, medications, or certain medical conditions.',
+    
+    'Blepharitis': 'Blepharitis is inflammation of the eyelids, usually along the edge where the eyelashes are attached. It can cause redness, itching, burning, and crusting of the eyelids. It may be caused by bacterial infection, seborrheic dermatitis, or dysfunction of the oil glands in the eyelids.',
+    
+    'Chalazion': 'A chalazion is a small, painless lump on the eyelid caused by blockage of an oil gland. It can cause swelling, redness, and discomfort. Chalazia usually resolve on their own but may require medical treatment if they persist or interfere with vision.',
+    
+    'Pterygium': 'A pterygium is a growth of fleshy tissue on the white of the eye that extends onto the cornea. It can cause irritation, redness, and blurred vision if it grows large enough. Pterygia are more common in people who spend a lot of time outdoors and are associated with UV exposure.',
+    
+    'Pinguecula': 'A pinguecula is a yellowish, raised growth on the sclera (white of the eye), usually on the side closest to the nose. It\'s caused by degeneration of the conjunctiva due to UV exposure, dust, and wind. It can cause irritation and redness but rarely affects vision.'
+}
+
+def predict_iris_disease(image_path):
+    # Dummy prediction: in real implementation, use trained model
+    return random.choice(iris_diseases)
 
 # --- 3. Master Data Loading ---
 def load_description():
@@ -64,95 +133,350 @@ def load_precautions():
 description_list = load_description()
 severityDictionary = load_severity()
 precautionDictionary = load_precautions()
-symptoms = list(cols)
+symptoms_list = list(cols)
 
-# --- 4. Routes ---
+@app.route('/iris')
+def iris():
+    return render_template('iris.html')
+
+@app.route('/iris_predict', methods=['POST'])
+def iris_predict():
+    try:
+        if 'file' not in request.files:
+            return render_template('iris.html', error='No file uploaded'), 400
+
+        file = request.files['file']
+        if file.filename == '':
+            return render_template('iris.html', error='No file selected'), 400
+
+        if not allowed_file(file.filename):
+            return render_template('iris.html', error='Invalid file type. Only PNG, JPG, and JPEG files are allowed.'), 400
+
+        # Check file size (additional check beyond Flask's MAX_CONTENT_LENGTH)
+        file.seek(0, os.SEEK_END)
+        file_size = file.tell()
+        file.seek(0)
+        if file_size > 5 * 1024 * 1024:  # 5MB
+            return render_template('iris.html', error='File too large. Maximum size is 5MB.'), 400
+
+        filename = secure_filename(file.filename)
+        filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+        file.save(filepath)
+
+        # Predict disease
+        disease = predict_iris_disease(filepath)
+
+        # Get description specific to iris diseases
+        description = iris_descriptions.get(disease, 'Iris disease detected. Consult an ophthalmologist.')
+
+        # Get precautions specific to each disease
+        disease_precautions = {
+            'Glaucoma': [
+                'Schedule regular eye exams to monitor intraocular pressure.',
+                'Use prescribed eye drops consistently.',
+                'Avoid activities that increase eye pressure.',
+                'Maintain a healthy lifestyle with regular exercise.',
+                'Inform your doctor about all medications you\'re taking.'
+            ],
+            'Cataract': [
+                'Wear sunglasses to protect eyes from UV light.',
+                'Use proper lighting when reading or working.',
+                'Have regular eye examinations.',
+                'Consider cataract surgery if vision significantly impaired.',
+                'Manage underlying conditions like diabetes.'
+            ],
+            'Diabetic Retinopathy': [
+                'Control blood sugar levels through diet and medication.',
+                'Monitor blood pressure regularly.',
+                'Have dilated eye exams at least annually.',
+                'Maintain healthy cholesterol levels.',
+                'Avoid smoking and maintain a healthy weight.'
+            ],
+            'Macular Degeneration': [
+                'Eat a diet rich in leafy greens and fish.',
+                'Take supplements as recommended by your doctor.',
+                'Quit smoking if you smoke.',
+                'Protect eyes from UV light with sunglasses.',
+                'Use low-vision aids if needed.'
+            ],
+            'Retinitis Pigmentosa': [
+                'Use vitamin A supplements under medical supervision.',
+                'Wear sunglasses during the day.',
+                'Use mobility aids for navigation.',
+                'Consider genetic counseling.',
+                'Join support groups for coping strategies.'
+            ],
+            'Retinal Detachment': [
+                'Seek immediate medical attention for sudden vision changes.',
+                'Avoid activities that could cause eye trauma.',
+                'Wear protective eyewear during high-risk activities.',
+                'Have regular eye exams if you have risk factors.',
+                'Be aware of symptoms like flashes and floaters.'
+            ],
+            'Hypertensive Retinopathy': [
+                'Monitor and control blood pressure.',
+                'Follow a low-sodium diet.',
+                'Exercise regularly and maintain healthy weight.',
+                'Take medications as prescribed.',
+                'Have regular medical check-ups.'
+            ],
+            'Central Serous Chorioretinopathy': [
+                'Reduce stress through relaxation techniques.',
+                'Avoid corticosteroid medications if possible.',
+                'Monitor vision changes and report to doctor.',
+                'Limit caffeine intake.',
+                'Protect eyes from bright lights.'
+            ],
+            'Retinal Vein Occlusion': [
+                'Control underlying conditions like hypertension and diabetes.',
+                'Take blood thinners as prescribed.',
+                'Monitor vision regularly.',
+                'Have regular follow-up appointments.',
+                'Report any sudden vision changes immediately.'
+            ],
+            'Retinal Artery Occlusion': [
+                'Seek emergency medical care immediately.',
+                'Massage the eye gently as directed by doctor.',
+                'Take medications to improve blood flow.',
+                'Control cardiovascular risk factors.',
+                'Have regular cardiovascular check-ups.'
+            ],
+            'Optic Neuritis': [
+                'Take prescribed corticosteroids or other medications.',
+                'Rest the affected eye.',
+                'Use pain relief medications as needed.',
+                'Monitor for multiple sclerosis symptoms.',
+                'Follow up with neurologist if indicated.'
+            ],
+            'Uveitis': [
+                'Use prescribed eye drops and medications.',
+                'Wear sunglasses to reduce light sensitivity.',
+                'Apply warm compresses if recommended.',
+                'Avoid rubbing eyes.',
+                'Complete full course of treatment.'
+            ],
+            'Keratoconus': [
+                'Wear specialized contact lenses or glasses.',
+                'Avoid eye rubbing.',
+                'Consider corneal cross-linking treatment.',
+                'Monitor progression with regular exams.',
+                'Consider corneal transplant in advanced cases.'
+            ],
+            'Conjunctivitis': [
+                'Practice good hygiene - wash hands frequently.',
+                'Avoid touching eyes.',
+                'Use prescribed antibiotic drops if bacterial.',
+                'Apply cool compresses for comfort.',
+                'Stay home from work/school if contagious.'
+            ],
+            'Dry Eye Syndrome': [
+                'Use artificial tears regularly.',
+                'Take breaks during screen time (20-20-20 rule).',
+                'Use humidifiers to add moisture to air.',
+                'Wear sunglasses outdoors.',
+                'Consider omega-3 supplements.'
+            ],
+            'Blepharitis': [
+                'Clean eyelids daily with warm compresses.',
+                'Use antibiotic ointments as prescribed.',
+                'Apply warm compresses twice daily.',
+                'Avoid eye makeup until resolved.',
+                'Maintain good eyelid hygiene.'
+            ],
+            'Chalazion': [
+                'Apply warm compresses several times daily.',
+                'Keep the area clean.',
+                'Avoid squeezing or popping the chalazion.',
+                'Use prescribed antibiotic ointments.',
+                'Consider surgical drainage if persistent.'
+            ],
+            'Pterygium': [
+                'Wear sunglasses and hats for UV protection.',
+                'Use lubricating eye drops.',
+                'Avoid dusty or windy environments.',
+                'Consider surgical removal if vision affected.',
+                'Have regular eye exams to monitor growth.'
+            ],
+            'Pinguecula': [
+                'Wear sunglasses and protective eyewear.',
+                'Use lubricating eye drops.',
+                'Avoid prolonged sun exposure.',
+                'Protect eyes from wind and dust.',
+                'Have regular eye check-ups.'
+            ],
+            'Healthy': [
+                'Schedule annual comprehensive eye exams.',
+                'Wear sunglasses to protect from UV light.',
+                'Eat a balanced diet rich in antioxidants.',
+                'Maintain healthy blood pressure and blood sugar.',
+                'Avoid smoking and limit alcohol consumption.'
+            ]
+        }
+
+        precautions = disease_precautions.get(disease, [
+            'Schedule an appointment with an eye specialist immediately.',
+            'Avoid activities that strain your eyes.',
+            'Wear sunglasses to protect your eyes from UV light.',
+            'Maintain a healthy diet rich in antioxidants.',
+            'Monitor your vision regularly and report any changes.'
+        ])
+
+        return render_template('result.html', name='Patient', disease=disease, second='',
+                               description=description, precautions=precautions,
+                               advice='Please consult an eye specialist for accurate diagnosis and treatment.')
+
+    except Exception as e:
+        print(f"Iris prediction error: {e}")
+        return render_template('iris.html', error='An error occurred while processing your request. Please try again.'), 500
+
+# --- 4. MediTrack Intelligence Routes ---
 
 @app.route('/')
 def index():
-    return render_template('index.html', symptoms=symptoms)
+    return render_template('index.html', symptoms=symptoms_list)
 
 @app.route('/chat', methods=['POST'])
 def chat():
-    data = request.json
-    user_input = data.get('message', '').strip()
-    
-    if not user_input:
-        return jsonify({"reply": "I'm listening. Please describe what you are feeling."})
-
-    # Structured prompt for consistent AI behavior
-    prompt = (
-        f"You are MedPulse AI, a supportive medical assistant. "
-        f"Patient input: '{user_input}'. "
-        "Task: "
-        "1. Acknowledge symptoms mentioned empathetically. "
-        "2. If symptoms sound chronic (over 7 days), advise professional consultation. "
-        "3. Keep response under 50 words. "
-        "4. DO NOT provide a medical diagnosis. "
-        "5. Direct them to use the symptom selector grid on the home page for a detailed ML analysis."
-    )
-
+    """
+    Hybrid Chat Route: Uses Gemini for Intent Classification and Decision Tree for Diagnosis.
+    """
     try:
-        response = gemini_model.generate_content(prompt)
-        if response and response.text:
-            return jsonify({"reply": response.text})
-        return jsonify({"reply": "I heard you, but I'm having trouble thinking. Please try the symptom grid!"})
+        data = request.get_json()
+        if not data:
+            return jsonify({"reply": "Invalid request format."}), 400
+
+        user_input = data.get('message', '').strip()
+
+        if not user_input:
+            return jsonify({"reply": "I'm MediTrack AI. How can I help you today?"})
+
+        # MODIFIED SYSTEM PROMPT:
+        # Gemini now acts as a gatekeeper. It only generates the tag if a report is requested.
+        prompt = (
+            f"You are MediTrack AI, a helpful medical assistant. User says: '{user_input}'. "
+            "Your behavior instructions: "
+            "1. If the user is describing symptoms, respond empathetically and ask clarifying questions. "
+            "2. ONLY if the user explicitly asks for a report, diagnosis, or analysis (e.g., 'Generate my report', 'Analyze these'), "
+            "you must identify the symptoms mentioned in the conversation and add the tag: "
+            "REPORT_REQUESTED: symptom1, symptom2... at the end of your message. "
+            "3. Keep the conversation natural and under 50 words."
+        )
+
+        try:
+            response = client.generate_content(model='gemini-1.5-flash', contents=prompt)
+            reply_text = response.text
+
+            # Detect the 'Intent' to generate a report
+            if "REPORT_REQUESTED:" in reply_text:
+                raw_symptoms = reply_text.split("REPORT_REQUESTED:")[1].strip().split(",")
+                clean_symptoms = [s.strip().lower().replace(" ", "_") for s in raw_symptoms]
+
+                input_vector = np.zeros(len(cols))
+                symptoms_dict = {symptom: idx for idx, symptom in enumerate(cols)}
+                matched = [s for s in clean_symptoms if s in symptoms_dict]
+
+                if matched:
+                    for s in matched:
+                        input_vector[symptoms_dict[s]] = 1
+
+                    # Run the local ML Prediction
+                    pred_enc = clf.predict([input_vector])[0]
+                    disease = le.inverse_transform([pred_enc])[0]
+
+                    return jsonify({
+                        "reply": reply_text.split("REPORT_REQUESTED:")[0].strip(),
+                        "show_result": True,
+                        "result_data": {
+                            "disease": disease,
+                            "description": description_list.get(disease, 'Data unavailable.'),
+                            "precautions": precautionDictionary.get(disease, []),
+                            "advice": "Please consult a doctor for a professional clinical exam."
+                        }
+                    })
+
+            return jsonify({"reply": reply_text})
+        except Exception as e:
+            print(f"Gemini API error: {e}")
+            return jsonify({"reply": "I'm having trouble connecting to my AI module. Please try again later."})
+
     except Exception as e:
-        print(f"Gemini API Error: {e}")
-        return jsonify({"reply": "My AI module is temporarily offline. Please use the symptom selection grid below."})
+        print(f"Chat route error: {e}")
+        return jsonify({"reply": "An error occurred. Please try again."}), 500
 
 @app.route('/predict', methods=['POST'])
 def predict():
-    selected = request.form.getlist('symptoms')
-    name = request.form.get('name', 'Patient')
-    
+    """Standard form-based route logic remains unchanged."""
     try:
-        days = int(request.form.get('days', 0))
-    except ValueError:
-        days = 0
+        selected = request.form.getlist('symptoms')
+        name = request.form.get('name', 'Patient').strip()
+        if not name:
+            name = 'Patient'
 
-    if not selected:
-        return redirect(url_for('index'))
+        try:
+            days = int(request.form.get('days', 0))
+        except ValueError:
+            days = 0
 
-    # Prepare input for ML model
-    input_vector = np.zeros(len(cols))
-    symptoms_dict = {symptom: idx for idx, symptom in enumerate(cols)}
-    for s in selected:
-        if s in symptoms_dict:
-            input_vector[symptoms_dict[s]] = 1
+        if not selected:
+            return render_template('index.html', symptoms=symptoms_list, error='Please select at least one symptom.')
 
-    # Get Predictions
-    pred_enc = clf.predict([input_vector])[0]
-    pred = le.inverse_transform([pred_enc])[0]
-    sec_pred = sec_clf.predict([input_vector])[0]
+        input_vector = np.zeros(len(cols))
+        symptoms_dict = {symptom: idx for idx, symptom in enumerate(cols)}
+        matched_symptoms = []
 
-    # Calculate Advice
-    s_score = sum([severityDictionary.get(item, 0) for item in selected])
-    # Avoid division by zero if no symptoms are (somehow) selected
-    divisor = len(selected) + 1
-    advice = "Consult a doctor immediately." if (s_score * days / divisor) > 13 else "Take the precautions listed below."
-    
-    return render_template(
-        'result.html', 
-        name=name, 
-        disease=pred, 
-        second=sec_pred, 
-        description=description_list.get(pred, 'No detailed description available.'), 
-        precautions=precautionDictionary.get(pred, []), 
-        advice=advice
-    )
+        for s in selected:
+            if s in symptoms_dict:
+                input_vector[symptoms_dict[s]] = 1
+                matched_symptoms.append(s)
+
+        if not matched_symptoms:
+            return render_template('index.html', symptoms=symptoms_list, error='No valid symptoms selected.')
+
+        pred_enc = clf.predict([input_vector])[0]
+        pred = le.inverse_transform([pred_enc])[0]
+        sec_pred = sec_clf.predict([input_vector])[0]
+
+        s_score = sum([severityDictionary.get(item, 0) for item in matched_symptoms])
+        advice = "Urgent: Consult a doctor." if (s_score * days / (len(matched_symptoms)+1)) > 13 else "Observe and follow precautions."
+
+        return render_template('result.html', name=name, disease=pred, second=sec_pred,
+                               description=description_list.get(pred, 'N/A'),
+                               precautions=precautionDictionary.get(pred, []), advice=advice)
+    except Exception as e:
+        print(f"Prediction error: {e}")
+        return render_template('index.html', symptoms=symptoms_list, error='An error occurred while processing your request. Please try again.')
 
 @app.route('/about')
-def about(): return render_template('about.html')
+def about():
+    try:
+        return render_template('about.html')
+    except Exception as e:
+        print(f"About route error: {e}")
+        return "An error occurred loading the page. Please try again.", 500
 
 @app.route('/blog')
-def blog(): return render_template('blog.html')
+def blog():
+    try:
+        return render_template('blog.html')
+    except Exception as e:
+        print(f"Blog route error: {e}")
+        return "An error occurred loading the page. Please try again.", 500
 
 @app.route('/contact')
-def contact(): return render_template('contact.html')
+def contact():
+    try:
+        return render_template('contact.html')
+    except Exception as e:
+        print(f"Contact route error: {e}")
+        return "An error occurred loading the page. Please try again.", 500
 
 @app.route('/developer')
-def developer(): return render_template('developer.html')
+def developer():
+    try:
+        return render_template('developer.html')
+    except Exception as e:
+        print(f"Developer route error: {e}")
+        return "An error occurred loading the page. Please try again.", 500
 
 if __name__ == '__main__':
     app.run(debug=True)

@@ -3,48 +3,77 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>MedPulse | Smart Healthcare Assistant</title>
+    <title>MediTrack | Smart Healthcare Assistant</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 </head>
 <body>
 
     <nav class="navbar">
         <div class="nav-container">
-            <div class="logo">Med<span>Pulse</span></div>
+            <div class="logo"><i class="fas fa-stethoscope"></i> Medi<span>Track</span></div>
             <ul class="nav-links">
-                <li><a href="{{ url_for('index') }}" class="active">Home</a></li>
-                <li><a href="{{ url_for('about') }}">About</a></li>
-                <li><a href="{{ url_for('blog') }}">Insights</a></li>
-                <li><a href="{{ url_for('developer') }}">Developer</a></li>
+                <li><a href="{{ url_for('index') }}" class="active">
+                    <i class="fas fa-home"></i> Home
+                </a></li>
+                <li><a href="{{ url_for('iris') }}">
+                    <i class="fas fa-eye"></i> Iris Detection
+                </a></li>
+                <li><a href="{{ url_for('about') }}">
+                    <i class="fas fa-info-circle"></i> About
+                </a></li>
+                <li><a href="{{ url_for('blog') }}">
+                    <i class="fas fa-chart-line"></i> Insights
+                </a></li>
+                <li><a href="{{ url_for('developer') }}">
+                    <i class="fas fa-code"></i> Developer
+                </a></li>
             </ul>
-            <a href="{{ url_for('contact') }}" class="btn-nav">Get Help</a>
+            <a href="{{ url_for('contact') }}" class="btn-nav">
+                <i class="fas fa-headset"></i> Get Help
+            </a>
         </div>
     </nav>
 
     <main class="container">
         <header class="hero-section">
-            <span class="hero-badge">✨ Powered by Advanced ML</span>
+            <span class="hero-badge">
+                <i class="fas fa-brain"></i> Powered by MediTrack AI
+            </span>
             <h1>Smart Health <br><span class="gradient-text">Diagnostics</span></h1>
-            <p>Identify potential health concerns in seconds. Select your symptoms below for a data-driven preliminary assessment.</p>
+            <p>Identify potential health concerns in seconds. Select your symptoms below for a data-driven preliminary assessment powered by advanced machine learning.</p>
         </header>
+
+        {% if error %}
+        <div class="error-message" style="background: #fee2e2; border: 1px solid #fecaca; color: #dc2626; padding: 1rem; border-radius: 0.5rem; margin-bottom: 1.5rem; display: flex; align-items: center;">
+            <i class="fas fa-exclamation-triangle" style="margin-right: 0.75rem; font-size: 1.25rem;"></i>
+            <span>{{ error }}</span>
+        </div>
+        {% endif %}
 
         <form method="post" action="{{ url_for('predict') }}" class="main-card">
             <div class="user-info-grid">
                 <div class="input-group">
-                    <label>Patient Name</label>
-                    <input type="text" name="name" placeholder="John Doe">
+                    <label>
+                        <i class="fas fa-user"></i> Patient Name
+                    </label>
+                    <input type="text" name="name" placeholder="Enter patient name" required>
                 </div>
                 <div class="input-group">
-                    <label>Symptom Duration (Days)</label>
-                    <input type="number" name="days" value="1" min="0">
+                    <label>
+                        <i class="fas fa-calendar-alt"></i> Symptom Duration (Days)
+                    </label>
+                    <input type="number" name="days" value="1" min="0" max="365" required>
                 </div>
             </div>
 
             <div class="symptom-header">
                 <div class="title-area">
-                    <h2>Select Symptoms</h2>
-                    <p>Choose everything that applies to your current condition.</p>
+                    <h2>
+                        <i class="fas fa-stethoscope"></i> Select Symptoms
+                    </h2>
+                    <p>Choose all symptoms that apply to get the most accurate assessment</p>
                 </div>
                 <div class="search-box">
                     <input type="text" id="symptomSearch" placeholder="Search symptoms..." onkeyup="filterSymptoms()">
@@ -57,7 +86,9 @@
                     <input type="checkbox" name="symptoms" value="{{ s }}">
                     <div class="card-content">
                         <span class="symptom-name">{{ s.replace('_', ' ').capitalize() }}</span>
-                        <div class="check-indicator"></div>
+                        <div class="check-indicator">
+                            <i class="fas fa-check"></i>
+                        </div>
                     </div>
                 </label>
                 {% endfor %}
@@ -65,124 +96,104 @@
 
             <button type="submit" class="btn-submit">
                 <span>Analyze My Symptoms</span>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                <i class="fas fa-arrow-right"></i>
             </button>
         </form>
 
         <div class="trust-footer">
-            <p>🔒 Your data is processed securely and is for informational purposes only.</p>
+            <p>
+                <i class="fas fa-shield-alt"></i>
+                Your data is processed securely and is for informational purposes only. Always consult healthcare professionals for medical advice.
+            </p>
         </div>
     </main>
 
     <div class="assistant-trigger" id="startVoice">
         <div class="pulse-ring"></div>
-        <span class="icon">🎙️</span>
+        <i class="fas fa-microphone icon"></i>
     </div>
 
     <div class="chat-overlay" id="chatOverlay">
         <div class="chat-header">
-            <div class="logo-sm">Med<span>Pulse</span> AI</div>
-            <button id="closeChat" style="background:none; border:none; color:white; font-size:1.5rem; cursor:pointer;">&times;</button>
+            <div class="logo-sm">
+                <i class="fas fa-robot"></i> Medi<span>Track</span> AI
+            </div>
+            <button id="closeChat" style="background:none; border:none; color:white; font-size:1.5rem; cursor:pointer;">
+                <i class="fas fa-times"></i>
+            </button>
         </div>
+
         <div class="chat-body" id="chatBody">
-            <div class="message ai">Hello! I'm your MedPulse Assistant. Click the mic to tell me how you're feeling.</div>
+            <div class="message ai">
+                <i class="fas fa-robot" style="margin-right: 0.5rem;"></i>
+                Hello! I'm your MediTrack Assistant. You can type your symptoms or use the microphone to speak to me for instant health insights.
+            </div>
         </div>
-        <div class="chat-footer">
-            <div class="status-indicator" id="statusIndicator" style="font-size: 0.8rem; color: #64748b;">Ready</div>
-            <button class="btn-mic" id="micBtn">🎙️</button>
+
+        <div class="chat-footer-wrapper">
+            <div class="status-indicator" id="statusIndicator">
+                <i class="fas fa-circle" style="color: #10b981; margin-right: 0.5rem;"></i> Ready to help
+            </div>
+            <div class="input-container">
+                <button class="btn-mic" id="micBtn" title="Speak">
+                    <i class="fas fa-microphone"></i>
+                </button>
+                <input type="text" id="chatTextInput" placeholder="Type symptoms or ask questions..." autocomplete="off">
+                <button class="btn-send" id="sendTextBtn">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
         </div>
     </div>
 
-    <footer class="footer">
-        <div class="footer-grid">
-            <div class="footer-brand">
-                <div class="logo">Med<span>Pulse</span></div>
-                <p>Leading the way in AI-driven preliminary diagnostics.</p>
-            </div>
-            <div class="footer-copy">
-                &copy; 2025 MedPulse Systems. Designed for clarity and care.
-            </div>
-        </div>
-    </footer>
-
     <script>
-        // --- 1. Symptom Filtering Logic ---
+        // Symptom search functionality
         function filterSymptoms() {
-            let input = document.getElementById('symptomSearch').value.toLowerCase();
-            let cards = document.getElementsByClassName('symptom-card');
-            for (let i = 0; i < cards.length; i++) {
-                let name = cards[i].innerText.toLowerCase();
-                cards[i].style.display = name.includes(input) ? "block" : "none";
-            }
-        }
+            const searchTerm = document.getElementById('symptomSearch').value.toLowerCase();
+            const symptomCards = document.querySelectorAll('.symptom-card');
 
-        // --- 2. Voice Assistant Logic ---
-        const micBtn = document.getElementById('micBtn');
-        const statusText = document.getElementById('statusIndicator');
-        const chatBody = document.getElementById('chatBody');
-        const chatOverlay = document.getElementById('chatOverlay');
-
-        // Toggle Chat Window
-        document.getElementById('startVoice').onclick = () => chatOverlay.style.display = 'flex';
-        document.getElementById('closeChat').onclick = () => chatOverlay.style.display = 'none';
-
-        // Initialize Speech Recognition
-        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-        
-        if (!SpeechRecognition) {
-            statusText.innerText = "Speech API not supported in this browser.";
-        } else {
-            const recognition = new SpeechRecognition();
-            recognition.lang = 'en-US';
-
-            micBtn.onclick = () => {
-                recognition.start();
-                micBtn.classList.add('listening');
-                statusText.innerText = "Listening...";
-            };
-
-            recognition.onresult = async (event) => {
-                const transcript = event.results[0][0].transcript;
-                micBtn.classList.remove('listening');
-                statusText.innerText = "Thinking...";
-                
-                appendMessage('user', transcript);
-                
-                try {
-                    // Send to Flask route /chat (which handles Gemini)
-                    const response = await fetch('/chat', {
-                        method: 'POST',
-                        headers: {'Content-Type': 'application/json'},
-                        body: JSON.stringify({ message: transcript })
-                    });
-                    
-                    const data = await response.json();
-                    appendMessage('ai', data.reply);
-                    speak(data.reply); 
-                } catch (error) {
-                    appendMessage('ai', "I'm having trouble connecting to my brain. Please try again.");
+            symptomCards.forEach(card => {
+                const symptomName = card.querySelector('.symptom-name').textContent.toLowerCase();
+                if (symptomName.includes(searchTerm)) {
+                    card.style.display = 'flex';
+                } else {
+                    card.style.display = 'none';
                 }
-                
-                statusText.innerText = "Ready";
-            };
-
-            recognition.onerror = () => {
-                micBtn.classList.remove('listening');
-                statusText.innerText = "Error occurred.";
-            };
+            });
         }
 
-        function appendMessage(role, text) {
-            const msg = document.createElement('div');
-            msg.className = `message ${role}`;
-            msg.innerText = text;
-            chatBody.appendChild(msg);
+        // Voice assistant functionality
+        document.getElementById('startVoice').addEventListener('click', function() {
+            document.getElementById('chatOverlay').style.display = 'flex';
+        });
+
+        document.getElementById('closeChat').addEventListener('click', function() {
+            document.getElementById('chatOverlay').style.display = 'none';
+        });
+
+        // Chat functionality
+        document.getElementById('sendTextBtn').addEventListener('click', function() {
+            const message = document.getElementById('chatTextInput').value.trim();
+            if (message) {
+                addMessage(message, 'user');
+                document.getElementById('chatTextInput').value = '';
+                // Here you would send the message to your backend
+            }
+        });
+
+        document.getElementById('chatTextInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                document.getElementById('sendTextBtn').click();
+            }
+        });
+
+        function addMessage(text, type) {
+            const chatBody = document.getElementById('chatBody');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+            messageDiv.innerHTML = type === 'ai' ? `<i class="fas fa-robot" style="margin-right: 0.5rem;"></i>${text}` : text;
+            chatBody.appendChild(messageDiv);
             chatBody.scrollTop = chatBody.scrollHeight;
-        }
-
-        function speak(text) {
-            const utterance = new SpeechSynthesisUtterance(text);
-            window.speechSynthesis.speak(utterance);
         }
     </script>
 </body>

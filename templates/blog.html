@@ -3,22 +3,36 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Health Insights | MedPulse Blog</title>
+    <title>Health Insights | MediTrack Blog</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 </head>
 <body>
 
     <nav class="navbar">
         <div class="nav-container">
-            <div class="logo">Med<span>Pulse</span></div>
+            <div class="logo"><i class="fas fa-stethoscope"></i> Medi<span>Track</span></div>
             <ul class="nav-links">
-                <li><a href="{{ url_for('index') }}">Home</a></li>
-                <li><a href="{{ url_for('about') }}">About</a></li>
-                <li><a href="{{ url_for('blog') }}" class="active">Insights</a></li>
-                <li><a href="{{ url_for('developer') }}">Developer</a></li>
+                <li><a href="{{ url_for('index') }}">
+                    <i class="fas fa-home"></i> Home
+                </a></li>
+                <li><a href="{{ url_for('iris') }}">
+                    <i class="fas fa-eye"></i> Iris Detection
+                </a></li>
+                <li><a href="{{ url_for('about') }}">
+                    <i class="fas fa-info-circle"></i> About
+                </a></li>
+                <li><a href="{{ url_for('blog') }}" class="active">
+                    <i class="fas fa-chart-line"></i> Insights
+                </a></li>
+                <li><a href="{{ url_for('developer') }}">
+                    <i class="fas fa-code"></i> Developer
+                </a></li>
             </ul>
-            <a href="{{ url_for('contact') }}" class="btn-nav">Subscribe</a>
+            <a href="{{ url_for('contact') }}" class="btn-nav">
+                <i class="fas fa-headset"></i> Get Help
+            </a>
         </div>
     </nav>
 
@@ -35,7 +49,7 @@
                 <div class="featured-text">
                     <span class="post-meta">December 2025 • 8 min read</span>
                     <h2>The Future of AI in Preliminary Diagnostics</h2>
-                    <p>How machine learning models like MedPulse are changing the way patients interact with primary care providers and reducing clinic wait times.</p>
+                    <p>How machine learning models like MediTrack are changing the way patients interact with primary care providers and reducing clinic wait times.</p>
                     <a href="#" class="btn-read">Read Full Article</a>
                 </div>
                 <div class="featured-image">
@@ -60,7 +74,7 @@
                 <div class="blog-body">
                     <span class="category">Technology</span>
                     <h3>How We Secure Your Health Data</h3>
-                    <p>Deep dive into the encryption and privacy protocols used in the MedPulse ecosystem.</p>
+                    <p>Deep dive into the encryption and privacy protocols used in the MediTrack ecosystem.</p>
                     <a href="#" class="read-more">Learn More →</a>
                 </div>
             </article>
@@ -84,7 +98,7 @@
                 <p>Leading the way in digital health literacy.</p>
             </div>
             <div class="footer-copy">
-                &copy; 2025 MedPulse Healthcare Assistant.
+                &copy; 2025 MediTrack Healthcare Assistant.
             </div>
         </div>
     </footer>

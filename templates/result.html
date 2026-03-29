@@ -3,60 +3,79 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Diagnostic Report | MedPulse</title>
+    <title>Diagnostic Report | MediTrack</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 </head>
-<body class="bg-light">
+<body>
 
     <nav class="navbar">
         <div class="nav-container">
-            <div class="logo">Med<span>Pulse</span></div>
-            <a href="{{ url_for('index') }}" class="btn-nav-outline">← Back to Analysis</a>
+            <div class="logo"><i class="fas fa-stethoscope"></i> Medi<span>Track</span></div>
+            <a href="{{ url_for('index') }}" class="btn-nav-outline">
+                <i class="fas fa-arrow-left"></i> Back to Analysis
+            </a>
         </div>
     </nav>
 
     <main class="container result-page">
         <header class="report-header">
             <div class="report-meta">
-                <span class="badge-status">Analysis Complete</span>
+                <span class="badge-status">
+                    <i class="fas fa-check-circle"></i> Analysis Complete
+                </span>
                 {% if name %}
                 <h1>Patient Report: <span class="patient-name">{{ name }}</span></h1>
                 {% else %}
                 <h1>Diagnostic Report</h1>
                 {% endif %}
             </div>
-            <div class="date-stamp" id="currentDate"></div>
+            <div class="date-stamp" id="currentDate">
+                <i class="fas fa-calendar-alt"></i>
+            </div>
         </header>
 
         <div class="report-grid">
             <section class="card primary-card">
-                <div class="card-label">Primary Assessment</div>
+                <div class="card-label">
+                    <i class="fas fa-diagnoses"></i> Primary Assessment
+                </div>
                 <h2 class="disease-title">{{ disease }}</h2>
                 <div class="advice-box">
-                    <strong>Doctor's Advice:</strong>
+                    <strong>
+                        <i class="fas fa-user-md"></i> Doctor's Advice:
+                    </strong>
                     <p>{{ advice }}</p>
                 </div>
-                
+
                 {% if second %}
                 <div class="secondary-prediction">
-                    <span>Alternative Consideration:</span>
+                    <span>
+                        <i class="fas fa-info-circle"></i> Alternative Consideration:
+                    </span>
                     <strong>{{ second }}</strong>
                 </div>
                 {% endif %}
             </section>
 
             <section class="card info-card">
-                <h3>Understanding the Condition</h3>
+                <h3>
+                    <i class="fas fa-book-medical"></i> Understanding the Condition
+                </h3>
                 <p class="description-text">{{ description }}</p>
             </section>
 
             <section class="card precautions-card">
-                <h3>Recommended Precautions</h3>
+                <h3>
+                    <i class="fas fa-shield-alt"></i> Recommended Precautions
+                </h3>
                 <div class="precautions-list">
                     {% for p in precautions %}
                     <div class="precaution-item">
-                        <div class="icon-check">✓</div>
+                        <div class="icon-check">
+                            <i class="fas fa-check"></i>
+                        </div>
                         <span>{{ p }}</span>
                     </div>
                     {% else %}
@@ -68,17 +87,23 @@
 
         <div class="action-footer">
             <button onclick="window.print()" class="btn-print">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+                <i class="fas fa-print"></i>
                 Print Report
             </button>
-            <p class="disclaimer">Disclaimer: This AI-generated report is for informational purposes only and does not replace professional medical advice.</p>
+            <p class="disclaimer">
+                <i class="fas fa-exclamation-triangle"></i>
+                Disclaimer: This AI-generated report is for informational purposes only and does not replace professional medical advice.
+            </p>
         </div>
     </main>
 
     <script>
-        document.getElementById('currentDate').innerText = new Date().toLocaleDateString('en-US', { 
-            month: 'long', day: 'numeric', year: 'numeric' 
-        });
+        document.getElementById('currentDate').innerHTML = '<i class="fas fa-calendar-alt"></i> ' +
+            new Date().toLocaleDateString('en-US', {
+                month: 'long',
+                day: 'numeric',
+                year: 'numeric'
+            });
     </script>
 </body>
 </html>
