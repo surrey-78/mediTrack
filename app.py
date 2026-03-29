@@ -28,6 +28,15 @@ if not API_KEY or API_KEY == 'AIzaSyAvbTjvr-8vJbxhdzTtuc9HuG_d9tlGjws':
 
 client = genai.Client(api_key=API_KEY)
 
+def detect_language(text):
+    try:
+        prompt = f"Detect the language of this text and respond with only the ISO 639-1 language code (e.g., 'en', 'hi', 'bn'): {text}"
+        response = client.generate_content(model='gemini-1.5-flash', contents=prompt)
+        lang = response.text.strip().lower()
+        return lang if len(lang) == 2 else 'en'
+    except:
+        return 'en'
+
 # --- 2. ML Model Training ---
 training = pd.read_csv('Data/Training.csv')
 cols = training.columns[:-1]
@@ -101,8 +110,34 @@ iris_descriptions = {
 }
 
 def predict_iris_disease(image_path):
-    # Dummy prediction: in real implementation, use trained model
-    return random.choice(iris_diseases)
+    try:
+        # Use Google Gemini for image analysis
+        with open(image_path, 'rb') as img_file:
+            image_data = img_file.read()
+        
+        prompt = (
+            "Analyze this eye image and identify if there are any signs of eye diseases. "
+            "Possible diseases include: Glaucoma, Cataract, Diabetic Retinopathy, Macular Degeneration, "
+            "Retinitis Pigmentosa, Retinal Detachment, Hypertensive Retinopathy, Central Serous Chorioretinopathy, "
+            "Retinal Vein Occlusion, Retinal Artery Occlusion, Optic Neuritis, Uveitis, Keratoconus, "
+            "Conjunctivitis, Dry Eye Syndrome, Blepharitis, Chalazion, Pterygium, Pinguecula, or Healthy. "
+            "Respond with only the most likely disease name from the list above. If uncertain, respond with 'Healthy'."
+        )
+        
+        response = client.generate_content(
+            model='gemini-1.5-flash',
+            contents=[prompt, {'mime_type': 'image/jpeg', 'data': image_data}]
+        )
+        
+        disease = response.text.strip()
+        # Validate that the response is one of the expected diseases
+        if disease not in iris_diseases:
+            disease = 'Healthy'  # Default if invalid response
+        
+        return disease
+    except Exception as e:
+        print(f"Error in iris prediction: {e}")
+        return 'Healthy'  # Default fallback
 
 # --- 3. Master Data Loading ---
 def load_description():
@@ -321,9 +356,21 @@ def iris_predict():
             'Monitor your vision regularly and report any changes.'
         ])
 
-        return render_template('result.html', name='Patient', disease=disease, second='',
-                               description=description, precautions=precautions,
-                               advice='Please consult an eye specialist for accurate diagnosis and treatment.')
+        # Translate to Hindi (most common Indian language)
+        try:
+            description_hi = translate_text(description, 'hi', 'en')
+            precautions_hi = [translate_text(p, 'hi', 'en') for p in precautions]
+            advice_hi = translate_text('Please consult an eye specialist for accurate diagnosis and treatment.', 'hi', 'en')
+            disease_hi = translate_text(disease, 'hi', 'en')
+        except:
+            description_hi = description
+            precautions_hi = precautions
+            advice_hi = 'Please consult an eye specialist for accurate diagnosis and treatment.'
+            disease_hi = disease
+
+        return render_template('result.html', name='Patient', disease=disease_hi, second='',
+                               description=description_hi, precautions=precautions_hi,
+                               advice=advice_hi)
 
     except Exception as e:
         print(f"Iris prediction error: {e}")
@@ -339,6 +386,7 @@ def index():
 def chat():
     """
     Hybrid Chat Route: Uses Gemini for Intent Classification and Decision Tree for Diagnosis.
+    Supports multi-language conversations for Indian languages.
     """
     try:
         data = request.get_json()
@@ -350,10 +398,25 @@ def chat():
         if not user_input:
             return jsonify({"reply": "I'm MediTrack AI. How can I help you today?"})
 
+        # Detect user language
+        try:
+            detected_lang = detect_language(user_input)
+        except:
+            detected_lang = 'en'  # Default to English if detection fails
+
+        # Translate to English for processing if not already English
+        if detected_lang != 'en':
+            try:
+                user_input_en = translate_text(user_input, 'en', detected_lang)
+            except:
+                user_input_en = user_input  # Fallback to original
+        else:
+            user_input_en = user_input
+
         # MODIFIED SYSTEM PROMPT:
         # Gemini now acts as a gatekeeper. It only generates the tag if a report is requested.
         prompt = (
-            f"You are MediTrack AI, a helpful medical assistant. User says: '{user_input}'. "
+            f"You are MediTrack AI, a helpful medical assistant. User says: '{user_input_en}'. "
             "Your behavior instructions: "
             "1. If the user is describing symptoms, respond empathetically and ask clarifying questions. "
             "2. ONLY if the user explicitly asks for a report, diagnosis, or analysis (e.g., 'Generate my report', 'Analyze these'), "
@@ -383,21 +446,64 @@ def chat():
                     pred_enc = clf.predict([input_vector])[0]
                     disease = le.inverse_transform([pred_enc])[0]
 
+                    # Get result data
+                    description = description_list.get(disease, 'Data unavailable.')
+                    precautions = precautionDictionary.get(disease, [])
+
+                    # Translate result data back to user's language if not English
+                    if detected_lang != 'en':
+                        try:
+                            disease_translated = translate_text(disease, detected_lang, 'en')
+                            description_translated = translate_text(description, detected_lang, 'en')
+                            precautions_translated = [translate_text(p, detected_lang, 'en') for p in precautions]
+                            advice_translated = translate_text("Please consult a doctor for a professional clinical exam.", detected_lang, 'en')
+                        except:
+                            disease_translated = disease
+                            description_translated = description
+                            precautions_translated = precautions
+                            advice_translated = "Please consult a doctor for a professional clinical exam."
+                    else:
+                        disease_translated = disease
+                        description_translated = description
+                        precautions_translated = precautions
+                        advice_translated = "Please consult a doctor for a professional clinical exam."
+
+                    # Translate reply back to user's language
+                    reply_for_user = reply_text.split("REPORT_REQUESTED:")[0].strip()
+                    if detected_lang != 'en':
+                        try:
+                            reply_for_user = translate_text(reply_for_user, detected_lang, 'en')
+                        except:
+                            pass  # Keep original if translation fails
+
                     return jsonify({
-                        "reply": reply_text.split("REPORT_REQUESTED:")[0].strip(),
+                        "reply": reply_for_user,
                         "show_result": True,
                         "result_data": {
-                            "disease": disease,
-                            "description": description_list.get(disease, 'Data unavailable.'),
-                            "precautions": precautionDictionary.get(disease, []),
-                            "advice": "Please consult a doctor for a professional clinical exam."
+                            "disease": disease_translated,
+                            "description": description_translated,
+                            "precautions": precautions_translated,
+                            "advice": advice_translated
                         }
                     })
+
+            # Translate reply back to user's language
+            if detected_lang != 'en':
+                try:
+                    reply_text = translate_text(reply_text, detected_lang, 'en')
+                except:
+                    pass  # Keep original if translation fails
 
             return jsonify({"reply": reply_text})
         except Exception as e:
             print(f"Gemini API error: {e}")
-            return jsonify({"reply": "I'm having trouble connecting to my AI module. Please try again later."})
+            error_msg = "I'm having trouble connecting to my AI module. Please try again later."
+            if detected_lang != 'en':
+                try:
+                    error_msg = translate_text(error_msg, detected_lang, 'en')
+                except:
+                    pass
+            return jsonify({"reply": error_msg})
 
     except Exception as e:
         print(f"Chat route error: {e}")

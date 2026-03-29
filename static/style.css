@@ -1107,6 +1107,69 @@ body {
     100% { transform: scale(1); }
 }
 
+/* Chat message styles */
+.message {
+    margin-bottom: 1rem;
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius-lg);
+    max-width: 80%;
+    word-wrap: break-word;
+}
+
+.message.user {
+    background: var(--gradient-primary);
+    color: white;
+    margin-left: auto;
+    text-align: right;
+}
+
+.message.ai {
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    border: 1px solid var(--border-light);
+}
+
+.message.typing {
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-light);
+    font-style: italic;
+    color: var(--text-muted);
+}
+
+.message.result-card {
+    background: var(--bg-accent);
+    border: 1px solid var(--primary-light);
+    max-width: 90%;
+}
+
+.message.result-card strong {
+    color: var(--primary);
+}
+
+.message.result-card ul {
+    margin: 0.5rem 0;
+    padding-left: 1.5rem;
+}
+
+.message.result-card li {
+    margin-bottom: 0.25rem;
+    color: var(--text-secondary);
+}
+
+.typing-indicator {
+    display: inline-block;
+    animation: typing 1.5s infinite;
+}
+
+@keyframes typing {
+    0%, 60%, 100% {
+        opacity: 1;
+    }
+    30% {
+        opacity: 0.3;
+    }
+}
+
 .btn-send {
     background: transparent;
     border: none;
